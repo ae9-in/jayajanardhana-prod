@@ -12,6 +12,10 @@ export interface Product {
 
 export const getAllProducts = async (): Promise<Product[]> => {
   try {
+    if (!supabase) {
+      return [];
+    }
+
     const { data, error } = await supabase
       .from('products')
       .select('*')

@@ -21,6 +21,10 @@ export const runRapidProcessor = async (
   payload: Record<string, any>
 ): Promise<EdgeFunctionResponse> => {
   try {
+    if (!supabase) {
+      throw new Error('Edge functions are not configured');
+    }
+
     debugLog('Invoking rapid-processor with payload', payload);
 
     const { data, error } = await supabase.functions.invoke('rapid-processor', {
@@ -56,6 +60,10 @@ export const runSmartEndpoint = async (
   payload: Record<string, any>
 ): Promise<EdgeFunctionResponse> => {
   try {
+    if (!supabase) {
+      throw new Error('Edge functions are not configured');
+    }
+
     debugLog('Invoking smart-endpoint with payload', payload);
 
     const { data, error } = await supabase.functions.invoke('smart-endpoint', {

@@ -25,6 +25,10 @@ export const createOrder = async (
   totalAmount: number
 ): Promise<Order | null> => {
   try {
+    if (!supabase) {
+      throw new Error('Supabase is not configured');
+    }
+
     // Get current authenticated user
     const { data: authData, error: authError } = await supabase.auth.getUser();
     
@@ -113,6 +117,10 @@ export const createOrder = async (
  */
 export const getOrderHistory = async (): Promise<Order[]> => {
   try {
+    if (!supabase) {
+      throw new Error('Supabase is not configured');
+    }
+
     // Get current authenticated user
     const { data: authData, error: authError } = await supabase.auth.getUser();
     
@@ -193,6 +201,10 @@ export const getOrderHistory = async (): Promise<Order[]> => {
  * Get current authenticated user (helper method)
  */
 export const getCurrentUser = async () => {
+  if (!supabase) {
+    return null;
+  }
+
   const { data: authData, error } = await supabase.auth.getUser();
   if (error || !authData.user) {
     return null;
@@ -200,10 +212,35 @@ export const getCurrentUser = async () => {
   return authData.user;
 };
 
+export const deleteOrder = async (orderId: string): Promise<void> => {
+  if (!supabase) {
+    throw new Error('Supabase is not configured');
+  }
+
+  const { error: itemsError } = await supabase
+    .from('order_items')
+    .delete()
+    .eq('order_id', orderId);
+
+  if (itemsError) {
+    throw new Error(`Failed to delete order items: ${itemsError.message}`);
+  }
+
+  const { error: orderError } = await supabase
+    .from('orders')
+    .delete()
+    .eq('id', orderId);
+
+  if (orderError) {
+    throw new Error(`Failed to delete order: ${orderError.message}`);
+  }
+};
+
 export const orderService = {
   createOrder,
   getOrderHistory,
   getCurrentUser,
+  deleteOrder,
 };
 
 export default orderService;

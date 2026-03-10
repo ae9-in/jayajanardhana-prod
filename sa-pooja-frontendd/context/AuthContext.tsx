@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { Session, User as SupabaseUser } from '@supabase/supabase-js';
-import { supabase } from '../lib/supabase';
+import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { User, UserRole } from '../types';
 
 export interface AuthContextType {
@@ -37,16 +37,23 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   useEffect(() => {
     let mounted = true;
 
+    if (!isSupabaseConfigured || !supabase) {
+      setSession(null);
+      setUser(null);
+      setIsLoading(false);
+      return () => {
+        mounted = false;
+      };
+    }
+
     // Initialize auth state
     const initializeAuth = async () => {
       try {
-        console.log('[AuthContext] initializeAuth: Starting');
         const { data: { session: currentSession } } = await supabase.auth.getSession();
 
         if (!mounted) return;
 
         if (currentSession?.user) {
-          console.log('[AuthContext] Session found:', currentSession.user.email);
           setSession(currentSession);
 
           // 1. IMMEDIATELY set minimal user from session
@@ -56,12 +63,11 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
           // 2. Load profile in background (non-blocking)
           loadUserProfile(currentSession.user.id);
         } else {
-          console.log('[AuthContext] No session found');
           setSession(null);
           setUser(null);
         }
       } catch (error) {
-        console.error('[AuthContext] Error initializing auth:', error);
+        console.error('Error initializing auth:', error);
       } finally {
         if (mounted) {
           setIsLoading(false);
@@ -73,8 +79,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
     // Listen for auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, currentSession) => {
-      console.log(`[AuthContext] Auth event: ${event}`);
-
       if (!mounted) return;
 
       if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
@@ -109,12 +113,11 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         .maybeSingle();
 
       if (error) {
-        console.warn('[AuthContext] Profile fetch warning:', error.message);
+        console.warn('Profile fetch warning:', error.message);
         return;
       }
 
       if (data) {
-        console.log('[AuthContext] Profile loaded for:', userId);
         setUser(prev => {
           if (!prev || prev.id !== userId) return prev; // Don't update if user changed
 
@@ -128,13 +131,15 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         });
       }
     } catch (error) {
-      console.warn('[AuthContext] loadUserProfile error:', error);
+      console.warn('loadUserProfile error:', error);
     }
   };
 
   const signUp = async (email: string, password: string, name: string, contact?: string) => {
     try {
-      console.log('[AuthContext] signUp: Creating user with email:', email);
+      if (!isSupabaseConfigured || !supabase) {
+        return { error: 'Authentication is not configured yet.' };
+      }
 
       // Step 1: Create Supabase auth user
       const { data: authData, error: authError } = await supabase.auth.signUp({
@@ -143,15 +148,13 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       });
 
       if (authError) {
-        console.error('[AuthContext] signUp auth error:', authError.message);
+        console.error('signUp auth error:', authError.message);
         return { error: authError.message };
       }
 
       if (!authData.user) {
         return { error: 'Failed to create account' };
       }
-
-      console.log('[AuthContext] Auth user created, profile will be created by listener');
 
       // Step 2: Create user profile in profiles table (non-blocking)
       const { error: profileError } = await supabase
@@ -166,21 +169,23 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         });
 
       if (profileError) {
-        console.warn('[AuthContext] Profile creation error (non-fatal):', profileError);
+        console.warn('Profile creation error (non-fatal):', profileError);
         // Don't return error - user is still authenticated
       }
 
       return {};
 
     } catch (error) {
-      console.error('[AuthContext] SignUp error:', error);
+      console.error('SignUp error:', error);
       return { error: (error as Error).message };
     }
   };
 
   const signIn = async (email: string, password: string) => {
     try {
-      console.log('[AuthContext] signIn attempt for:', email);
+      if (!isSupabaseConfigured || !supabase) {
+        return { error: 'Authentication is not configured yet.' };
+      }
 
       // Step 1: Authenticate with Supabase
       const { data, error } = await supabase.auth.signInWithPassword({
@@ -190,34 +195,33 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
       // Step 2: Return error if auth failed
       if (error) {
-        console.error('[AuthContext] signInWithPassword error:', error.message);
+        console.error('signInWithPassword error:', error.message);
         return { error: error.message };
       }
 
       // Step 3: Ensure user exists
       if (!data.user || !data.session) {
-        console.error('[AuthContext] signInWithPassword succeeded but no user/session');
+        console.error('signInWithPassword succeeded but no user/session');
         return { error: 'Failed to sign in' };
       }
-
-      console.log('[AuthContext] signInWithPassword successful, listener will handle user state');
 
       // onAuthStateChange listener will automatically fire and update user state
       return {};
     } catch (error) {
-      console.error('[AuthContext] signIn exception:', error);
+      console.error('signIn exception:', error);
       return { error: (error as Error).message };
     }
   };
 
   const signOut = async () => {
     try {
-      console.log('[AuthContext] signOut called');
-      await supabase.auth.signOut();
+      if (supabase) {
+        await supabase.auth.signOut();
+      }
       setUser(null);
       setSession(null);
     } catch (error) {
-      console.error('[AuthContext] Error signing out:', error);
+      console.error('Error signing out:', error);
     }
   };
 

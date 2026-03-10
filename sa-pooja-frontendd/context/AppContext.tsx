@@ -1,27 +1,28 @@
 
 import React, { useState, useEffect, useMemo, createContext, useContext } from 'react';
-import { User, Vertical, Product, CartItem, Order, GlobalState, DeliveryAddress } from '../types';
+import { Product, CartItem, Order, GlobalState, DeliveryAddress } from '../types';
 import { VERTICALS, PRODUCTS } from '../data/constants';
+import { useAuth } from './AuthContext';
 import { backendService } from '../services/backendService';
 import { orderService } from '../services/orderService';
 
 export interface AppContextType {
   state: GlobalState;
-  register: (name: string, email: string, contact: string) => Promise<void>;
-  login: (email: string) => Promise<void>;
-  logout: () => void;
+  logout: () => Promise<void>;
   addToCart: (product: Product) => void;
   removeFromCart: (productId: string) => void;
   decreaseQuantity: (productId: string) => void;
   setActiveVertical: (id: string | null) => void;
   setDeliveryAddress: (address: DeliveryAddress) => void;
   placeOrder: () => Promise<Order | undefined>;
+  completeOrder: (order: Order) => void;
+  cancelOrder: (orderId: string) => Promise<void>;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<User | null>(null);
+  const { user, signOut } = useAuth();
   
   // Initialize cart from localStorage for persistence
   const [cart, setCart] = useState<CartItem[]>(() => {
@@ -48,24 +49,37 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
-    const sessionUser = backendService.getSession();
-    if (sessionUser) {
-      setUser(sessionUser);
-      backendService.getOrders(sessionUser.id).then(setOrders);
-    }
-  }, []);
+    const loadOrders = async () => {
+      if (!user) {
+        setOrders([]);
+        return;
+      }
 
-  // Persist cart changes
+      try {
+        const fetchedOrders = await orderService.getOrderHistory();
+        setOrders(fetchedOrders);
+      } catch (supabaseError) {
+        const fallbackOrders = await backendService.getOrders(user.id);
+        setOrders(fallbackOrders);
+        console.warn('Falling back to local orders:', supabaseError);
+      }
+    };
+
+    loadOrders();
+  }, [user]);
+
+  useEffect(() => {
+    if (!deliveryAddress) {
+      localStorage.removeItem('jj_address');
+      return;
+    }
+
+    localStorage.setItem('jj_address', JSON.stringify(deliveryAddress));
+  }, [deliveryAddress]);
+
   useEffect(() => {
     localStorage.setItem('jj_cart', JSON.stringify(cart));
   }, [cart]);
-
-  // Persist address changes
-  useEffect(() => {
-    if (deliveryAddress) {
-      localStorage.setItem('jj_address', JSON.stringify(deliveryAddress));
-    }
-  }, [deliveryAddress]);
 
   const addToCart = (product: Product) => {
       setCart(prev => {
@@ -95,26 +109,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setDeliveryAddressState(address);
   };
 
-  const register = async (name: string, email: string, contact: string) => {
-      const newUser = await backendService.register(name, email, contact);
-      setUser(newUser);
-  };
-
-  const login = async (email: string) => {
-      const loggedInUser = await backendService.login(email);
-      setUser(loggedInUser);
-      const userOrders = await backendService.getOrders(loggedInUser.id);
-      setOrders(userOrders);
-  };
-
-  const logout = () => {
-      backendService.setSession(null);
-      setUser(null);
+  const logout = async () => {
+      await signOut();
       setOrders([]);
-      setCart([]);
       setDeliveryAddressState(null);
-      localStorage.removeItem('jj_cart');
-      localStorage.removeItem('jj_address');
       window.location.hash = '/';
   };
 
@@ -138,8 +136,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
 
         if (order) {
-          setOrders(prev => [order, ...prev]);
-          setCart([]);
           return order;
         } else {
           throw new Error('Failed to create order');
@@ -150,6 +146,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       } finally {
         setIsLoading(false);
       }
+  };
+
+  const completeOrder = (order: Order) => {
+    setOrders(prev => [order, ...prev]);
+    setCart([]);
+  };
+
+  const cancelOrder = async (orderId: string) => {
+    try {
+      await orderService.deleteOrder(orderId);
+    } catch (supabaseError) {
+      await backendService.deleteOrder(orderId);
+      console.warn('Falling back to local order deletion:', supabaseError);
+    }
   };
 
   const contextValue = useMemo(() => ({
@@ -163,15 +173,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       isLoading,
       deliveryAddress
     },
-    register,
-    login,
     logout,
     addToCart,
     removeFromCart,
     decreaseQuantity,
     setActiveVertical: setActiveVerticalId,
     setDeliveryAddress,
-    placeOrder
+    placeOrder,
+    completeOrder,
+    cancelOrder
   }), [user, cart, orders, activeVerticalId, isLoading, deliveryAddress]);
 
   return (
@@ -188,4 +198,3 @@ export const useAppContext = () => {
   }
   return context;
 };
-

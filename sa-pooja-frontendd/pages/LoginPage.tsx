@@ -20,10 +20,10 @@ const LoginPage: React.FC = () => {
   useEffect(() => {
     // Check SESSION instead of user profile
     if (!authLoading && session) {
-      console.log('[LoginPage] Session detected, redirecting to dashboard');
-      navigate('/dashboard', { replace: true });
+      const redirectTo = location.state?.redirectTo || '/dashboard';
+      navigate(redirectTo, { replace: true });
     }
-  }, [session, authLoading, navigate]);
+  }, [session, authLoading, navigate, location.state]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -34,7 +34,6 @@ const LoginPage: React.FC = () => {
 
     // Handle login errors
     if (signInError) {
-      console.error('[LoginPage] signIn failed:', signInError);
       setError(signInError);
       setLoading(false);
     }
@@ -82,8 +81,9 @@ const LoginPage: React.FC = () => {
             )}
 
             <div className="space-y-3">
-              <label className="label-sacred text-[0.6rem] opacity-50 uppercase tracking-widest text-[#E6D5B8]">Email Address</label>
+              <label htmlFor="login-email" className="label-sacred text-[0.6rem] opacity-50 uppercase tracking-widest text-[#E6D5B8]">Email Address</label>
               <input
+                id="login-email"
                 type="email"
                 value={email}
                 onChange={e => setEmail(e.target.value)}
@@ -94,9 +94,10 @@ const LoginPage: React.FC = () => {
               />
             </div>
             <div className="space-y-3">
-              <label className="label-sacred text-[0.6rem] opacity-50 uppercase tracking-widest text-[#E6D5B8]">Password</label>
+              <label htmlFor="login-password" className="label-sacred text-[0.6rem] opacity-50 uppercase tracking-widest text-[#E6D5B8]">Password</label>
               <div className="relative">
                 <input
+                  id="login-password"
                   type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={e => setPassword(e.target.value)}
@@ -126,7 +127,7 @@ const LoginPage: React.FC = () => {
               {loading ? 'Verifying...' : 'Enter Portal'}
             </button>
           </form>
-          <p className="text-center mt-12 label-sacred text-[0.55rem] opacity-30 text-[#E6D5B8]">New to community? <button onClick={() => navigate('/register')} className="text-[#C5A059] underline underline-offset-8">Apply for Access</button></p>
+          <p className="text-center mt-12 label-sacred text-[0.55rem] opacity-30 text-[#E6D5B8]">New to community? <button onClick={() => navigate('/register')} className="text-[#C5A059] underline underline-offset-8">Become an Affiliate</button></p>
         </SacredFrame>
       </div>
     </div>

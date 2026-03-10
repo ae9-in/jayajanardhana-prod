@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { 
   Lock, Smartphone, CreditCard, Globe, Wallet, CheckCircle, AlertCircle, ArrowRight, ShieldCheck, RefreshCw, MapPin, Edit2
@@ -39,6 +39,7 @@ const PaymentPage: React.FC = () => {
   const handlePayment = async () => {
     setStep('PROCESSING');
     setPaymentError(null);
+    let createdOrderId: string | null = null;
     
     try {
       // Step 1: Create order in Supabase
@@ -49,6 +50,7 @@ const PaymentPage: React.FC = () => {
       }
 
       setOrderId(order.id);
+      createdOrderId = order.id;
 
       // Step 2: Run smart-endpoint to analyze order (optional intelligence processing)
       const smartEndpointResult = await edgeService.runSmartEndpoint({
@@ -69,13 +71,18 @@ const PaymentPage: React.FC = () => {
 
       // show success UI only if backend webhook marked order as paid
       if (result.paid) {
+        context.completeOrder(order);
         setStep('SUCCESS');
       } else {
+        await context.cancelOrder(order.id);
         // Not marked paid yet (either dismissed or webhook pending)
         setPaymentError('Payment not verified yet. Check Order History for updates.');
         setStep('REVIEW');
       }
     } catch (error) {
+      if (createdOrderId) {
+        await context.cancelOrder(createdOrderId);
+      }
       console.error('Payment error:', error);
       setPaymentError(
         error instanceof Error ? error.message : 'Payment processing failed'
@@ -288,7 +295,7 @@ const PaymentPage: React.FC = () => {
           </SacredFrame>
         </div>
       </div>
-      <DebugConsole />
+      {import.meta.env.DEV ? <DebugConsole /> : null}
     </div>
   );
 };

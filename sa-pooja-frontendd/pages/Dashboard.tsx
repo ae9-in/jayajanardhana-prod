@@ -19,7 +19,7 @@ const Dashboard: React.FC = () => {
   const { user, orders, cart } = context.state;
 
   useEffect(() => {
-    if (context.state.user && !isCartView) {
+    if (user && !isCartView) {
       setLoadingIntel(true);
 
       // Gather context: Cart items + Recent Order items
@@ -32,9 +32,11 @@ const Dashboard: React.FC = () => {
         setLoadingIntel(false);
       });
     }
-  }, [context.state.user, isCartView, orders, cart]);
+  }, [user, isCartView, orders, cart]);
 
-  if (!context.state.user) return <Navigate to="/login" />;
+  if (!user) {
+    return <Navigate to="/login" replace state={{ redirectTo: isCartView ? '/cart' : '/dashboard', fromCart: isCartView }} />;
+  }
 
   const totalEarnings = orders.reduce((acc, o) => acc + o.totalEarnings, 0);
 

@@ -95,8 +95,9 @@ const RegisterPage: React.FC = () => {
               </div>
             )}
             <div className="space-y-3">
-              <label className="label-sacred text-[0.6rem] opacity-50 uppercase tracking-widest text-[#E6D5B8]">Full Name</label>
+              <label htmlFor="register-name" className="label-sacred text-[0.6rem] opacity-50 uppercase tracking-widest text-[#E6D5B8]">Full Name</label>
               <input
+                id="register-name"
                 type="text"
                 value={formData.name}
                 onChange={e => setFormData({ ...formData, name: e.target.value })}
@@ -107,8 +108,9 @@ const RegisterPage: React.FC = () => {
               />
             </div>
             <div className="space-y-3">
-              <label className="label-sacred text-[0.6rem] opacity-50 uppercase tracking-widest text-[#E6D5B8]">Contact Email</label>
+              <label htmlFor="register-email" className="label-sacred text-[0.6rem] opacity-50 uppercase tracking-widest text-[#E6D5B8]">Contact Email</label>
               <input
+                id="register-email"
                 type="email"
                 value={formData.email}
                 onChange={e => setFormData({ ...formData, email: e.target.value })}
@@ -119,8 +121,9 @@ const RegisterPage: React.FC = () => {
               />
             </div>
             <div className="space-y-3">
-              <label className="label-sacred text-[0.6rem] opacity-50 uppercase tracking-widest text-[#E6D5B8]">Password</label>
+              <label htmlFor="register-password" className="label-sacred text-[0.6rem] opacity-50 uppercase tracking-widest text-[#E6D5B8]">Password</label>
               <input
+                id="register-password"
                 type="password"
                 value={formData.password}
                 onChange={e => setFormData({ ...formData, password: e.target.value })}
@@ -132,8 +135,9 @@ const RegisterPage: React.FC = () => {
               <p className="text-[0.5rem] text-[#E6D5B8]/50">Min 6 characters</p>
             </div>
             <div className="space-y-3">
-              <label className="label-sacred text-[0.6rem] opacity-50 uppercase tracking-widest text-[#E6D5B8]">Mobile Number</label>
+              <label htmlFor="register-contact" className="label-sacred text-[0.6rem] opacity-50 uppercase tracking-widest text-[#E6D5B8]">Mobile Number</label>
               <input
+                id="register-contact"
                 type="tel"
                 value={formData.contact}
                 onChange={e => setFormData({ ...formData, contact: e.target.value })}

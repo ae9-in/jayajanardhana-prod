@@ -1,24 +1,29 @@
 
 import React from 'react';
 import { HashRouter as Router } from 'react-router-dom';
-import { AppProvider } from './context/AppContext';
 import { AuthProvider } from './context/AuthContext';
+import { AppProvider } from './context/AppContext';
 import GlobalBackground from './background/GlobalBackground';
 import Navbar from './components/Navbar';
 import AppRoutes from './router/AppRoutes';
-import EdgeFunctionTester from './components/EdgeFunctionTester';
 
 const App: React.FC = () => {
   return (
-    <AppProvider>
-      <AuthProvider>
+    <AuthProvider>
+      <AppProvider>
         <Router>
+          <a
+            href="#main-content"
+            className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-[9999] focus:bg-[#C5A059] focus:text-[#1A0303] focus:px-4 focus:py-2"
+          >
+            Skip to main content
+          </a>
           <GlobalBackground />
           <div className="relative z-10 min-h-screen flex flex-col selection:bg-[#C5A059] selection:text-[#1A0303]">
             <Navbar />
-            <div className="flex-grow">
+            <main id="main-content" className="flex-grow">
               <AppRoutes />
-            </div>
+            </main>
             <footer className="bg-[#1A0303] py-24 px-10 relative overflow-hidden border-t border-[#C5A059]/15 z-10">
               <div className="max-w-[1400px] mx-auto grid md:grid-cols-2 gap-20 relative z-10 text-left">
                 <div className="space-y-12">
@@ -47,10 +52,9 @@ const App: React.FC = () => {
               </div>
             </footer>
           </div>
-          <EdgeFunctionTester />
         </Router>
-      </AuthProvider>
-    </AppProvider>
+      </AppProvider>
+    </AuthProvider>
   );
 };
 

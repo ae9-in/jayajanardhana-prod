@@ -8,6 +8,7 @@ import { DeliveryAddress } from '../types';
 
 interface InputFieldProps {
   label: string;
+  id: string;
   name: string;
   type?: string;
   required?: boolean;
@@ -19,16 +20,17 @@ interface InputFieldProps {
 }
 
 const InputField: React.FC<InputFieldProps> = ({ 
-  label, name, type = "text", required = true, placeholder, value, onChange, onBlur, touched 
+  label, id, name, type = "text", required = true, placeholder, value, onChange, onBlur, touched 
 }) => {
   const isInvalid = touched && required && !value;
   
   return (
     <div className="space-y-2">
-      <label className="label-sacred text-[0.55rem] text-[#C5A059] uppercase tracking-widest flex items-center justify-between">
+      <label htmlFor={id} className="label-sacred text-[0.55rem] text-[#C5A059] uppercase tracking-widest flex items-center justify-between">
         {label} {required && <span className="text-red-400/50">*</span>}
       </label>
       <input
+        id={id}
         type={type}
         name={name}
         value={value}
@@ -124,6 +126,7 @@ const AddressPage: React.FC = () => {
             <div className="grid md:grid-cols-2 gap-8">
               <InputField 
                 label="Full Name" 
+                id="address-full-name"
                 name="fullName" 
                 placeholder="Receiver's Name" 
                 value={formData.fullName} 
@@ -133,6 +136,7 @@ const AddressPage: React.FC = () => {
               />
               <InputField 
                 label="Mobile Number" 
+                id="address-mobile"
                 name="mobile" 
                 type="tel" 
                 placeholder="+91" 
@@ -145,6 +149,7 @@ const AddressPage: React.FC = () => {
 
             <InputField 
               label="Address Line 1" 
+              id="address-line-1"
               name="addressLine1" 
               placeholder="House No, Building, Temple Name" 
               value={formData.addressLine1} 
@@ -154,6 +159,7 @@ const AddressPage: React.FC = () => {
             />
             <InputField 
               label="Address Line 2 (Optional)" 
+              id="address-line-2"
               name="addressLine2" 
               required={false} 
               placeholder="Area, Landmark, Street" 
@@ -166,6 +172,7 @@ const AddressPage: React.FC = () => {
             <div className="grid grid-cols-2 md:grid-cols-3 gap-6">
               <InputField 
                 label="City" 
+                id="address-city"
                 name="city" 
                 placeholder="Town / City" 
                 value={formData.city} 
@@ -175,6 +182,7 @@ const AddressPage: React.FC = () => {
               />
               <InputField 
                 label="State" 
+                id="address-state"
                 name="state" 
                 placeholder="State" 
                 value={formData.state} 
@@ -185,6 +193,7 @@ const AddressPage: React.FC = () => {
               <div className="col-span-2 md:col-span-1">
                 <InputField 
                   label="Pincode" 
+                  id="address-pincode"
                   name="pincode" 
                   placeholder="000000" 
                   value={formData.pincode} 

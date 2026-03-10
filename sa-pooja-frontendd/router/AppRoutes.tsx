@@ -1,6 +1,6 @@
 
-import React from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { Routes, Route, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import ProtectedRoute from '../components/ProtectedRoute';
 import HomePage from '../pages/HomePage';
@@ -13,9 +13,29 @@ import MarginsPage from '../pages/MarginsPage';
 import PaymentPage from '../pages/PaymentPage';
 import AddressPage from '../pages/AddressPage';
 import OrderHistoryPage from '../pages/OrderHistoryPage';
+import NotFoundPage from '../pages/NotFoundPage';
 
 const AppRoutes: React.FC = () => {
   const { user, isLoading } = useAuth();
+  const location = useLocation();
+
+  useEffect(() => {
+    const pageTitles: Record<string, string> = {
+      '/': 'Jaya Janardhana | Sacred Goods Storefront',
+      '/about': 'About | Jaya Janardhana',
+      '/catalog': 'Catalog | Jaya Janardhana',
+      '/login': 'Login | Jaya Janardhana',
+      '/register': 'Become an Affiliate | Jaya Janardhana',
+      '/cart': 'Cart | Jaya Janardhana',
+      '/address': 'Address | Jaya Janardhana',
+      '/payment': 'Payment | Jaya Janardhana',
+      '/dashboard': 'Dashboard | Jaya Janardhana',
+      '/margins': 'Margins | Jaya Janardhana',
+      '/order-history': 'Order History | Jaya Janardhana'
+    };
+
+    document.title = pageTitles[location.pathname] || 'Page Not Found | Jaya Janardhana';
+  }, [location.pathname]);
 
   // Show loading state while checking auth
   if (isLoading) {
@@ -47,11 +67,11 @@ const AppRoutes: React.FC = () => {
       
       {/* Protected Member Routes */}
       <Route path="/dashboard" element={<ProtectedRoute element={<Dashboard />} />} />
-      <Route path="/margins" element={<ProtectedRoute element={<MarginsPage />} />} />
+      <Route path="/margins" element={<MarginsPage />} />
       <Route path="/order-history" element={<ProtectedRoute element={<OrderHistoryPage />} />} />
       
       {/* Fallback */}
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );
 };

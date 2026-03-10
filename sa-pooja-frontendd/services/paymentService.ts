@@ -95,6 +95,10 @@ export const initiatePayment = async (
 ): Promise<{ paid: boolean; razorpayOrderId?: string }> => {
   // returns an object indicating whether backend marked the order paid
   try {
+    if (!supabase) {
+      throw new Error('Payment service is not configured');
+    }
+
     // Load Razorpay script if not already loaded
     const scriptLoaded = await loadRazorpayScript();
     if (!scriptLoaded) {
@@ -250,6 +254,10 @@ export const checkOrderStatus = async (
   orderId: string
 ): Promise<{ status: string; payment_status?: string } | null> => {
   try {
+    if (!supabase) {
+      return null;
+    }
+
     const { data, error } = await supabase
       .from('orders')
       .select('status, payment_status')

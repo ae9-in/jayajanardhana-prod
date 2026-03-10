@@ -85,5 +85,12 @@ export const backendService = {
     await delay(400);
     const orders = JSON.parse(localStorage.getItem(STORAGE_KEYS.ORDERS) || '[]');
     return orders.filter((o: Order) => o.userId === userId);
+  },
+
+  async deleteOrder(orderId: string): Promise<void> {
+    await delay(200);
+    const orders = JSON.parse(localStorage.getItem(STORAGE_KEYS.ORDERS) || '[]');
+    const filteredOrders = orders.filter((order: Order) => order.id !== orderId);
+    localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(filteredOrders));
   }
 };
